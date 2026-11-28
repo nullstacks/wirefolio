@@ -311,6 +311,12 @@ test('keeps redirects as separate rows', async () => {
 });
 
 async function copiedCode(name: string) {
+  return captureClipboard(() =>
+    panel.getByRole('group', { name: 'Copy', exact: true }).getByRole('button', { name, exact: true }).click(),
+  );
+}
+
+async function captureClipboard(triggerCopy: () => Promise<void>) {
   const code = await panel.evaluateHandle(() => {
     let copied = '';
     Object.defineProperty(navigator.clipboard, 'writeText', {
@@ -320,7 +326,7 @@ async function copiedCode(name: string) {
     return () => copied;
   });
   try {
-    await panel.getByRole('group', { name: 'Copy', exact: true }).getByRole('button', { name, exact: true }).click();
+    await triggerCopy();
     await expect.poll(() => code.evaluate((getCopied) => getCopied())).not.toBe('');
     return await code.evaluate((getCopied) => getCopied());
   } finally {
@@ -333,6 +339,7 @@ test('renders static HTML on demand and remembers when previews are disabled', a
   await rowFor('/preview/document').click();
   await panel.getByRole('tab', { name: 'Response', exact: true }).click();
   await expect(panel.getByTestId('body')).toContainText('<h1>Captured HTML</h1>');
+  await expect(panel.getByTestId('body').locator('.syntax-tag').filter({ hasText: '<h1>' })).toBeVisible();
   const iframe = panel.getByTitle('HTML response preview');
   await expect(iframe).toHaveCount(0);
   const previewButton = panel.getByRole('button', { name: 'Preview', exact: true });
@@ -340,6 +347,7 @@ test('renders static HTML on demand and remembers when previews are disabled', a
   await expect(previewButton.locator('xpath=..').getByRole('button')).toHaveText(['Preview', 'Copy body']);
   await previewButton.click();
   await expect(copy).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Show source', exact: true })).toBeFocused();
   await expect(iframe).toHaveAttribute('sandbox', '');
   const preview = panel.frameLocator('iframe[title="HTML response preview"]');
   await expect(preview.getByRole('heading', { name: 'Captured HTML' })).toBeVisible();
@@ -364,6 +372,26 @@ test('renders static HTML on demand and remembers when previews are disabled', a
   await panel.getByRole('button', { name: 'Done' }).click();
   await expect(panel.getByRole('button', { name: 'Preview', exact: true })).toBeVisible();
   await expect(iframe).toHaveCount(0);
+});
+
+test('colors supported response source without changing the displayed text', async () => {
+  const sources = [
+    { path: '/source/example.svg', token: 'attr-name', text: 'width' },
+    { path: '/source/example.xml', token: 'attr-name', text: 'id' },
+    { path: '/source/example.css', token: 'property', text: 'color' },
+    { path: '/source/example.js', token: 'keyword', text: 'const' },
+    { path: '/source/example.txt' },
+    { path: '/source/large.css' },
+  ];
+  for (const { path, token, text } of sources) {
+    const response = await page.evaluate((url) => (window as any).api(url), path);
+    await rowFor(path).click();
+    await panel.getByRole('tab', { name: 'Response', exact: true }).click();
+    const body = panel.getByTestId('body');
+    await expect(body).toHaveText(response.text);
+    if (token) await expect(body.locator('.syntax-' + token).filter({ hasText: text })).toBeVisible();
+    else await expect(body.locator('[class^="syntax-"]')).toHaveCount(0);
+  }
 });
 
 test('renders captured images and plays captured audio and video from local bytes', async () => {
@@ -423,7 +451,49 @@ test('copy as cURL and Python reproduce the request', async () => {
   }
 });
 
-test('edit a POST body and forward: the server receives the edited bytes', async () => {
+test('copies Python with the selected library and restores the preference on reload', async () => {
+  await page.evaluate(() => (window as any).api('/api/echo?python-library', { method: 'POST', body: 'copied request' }));
+  const row = rowFor('python-library');
+  await row.click();
+  const settings = panel.getByRole('button', { name: 'Settings', exact: true });
+  const library = panel.getByLabel('Python library', { exact: true });
+  const closeSettings = () => panel.getByRole('button', { name: 'Done', exact: true }).click();
+
+  await settings.click();
+  await expect(library).toHaveValue('requests');
+  await library.selectOption('httpx');
+  await closeSettings();
+  const httpx = await copiedCode('Python');
+  expect(httpx).toContain('import httpx');
+  expect(httpx).toContain('httpx.request("POST", url, headers=headers, content=data)');
+
+  await settings.click();
+  await library.selectOption('aiohttp');
+  await closeSettings();
+  await panel.reload();
+  await settings.click();
+  await expect(library).toHaveValue('aiohttp');
+  await closeSettings();
+
+  await row.click({ button: 'right' });
+  const aiohttp = await captureClipboard(() => panel.getByRole('menuitem', { name: 'Copy as Python', exact: true }).click());
+  expect(aiohttp).toContain('aiohttp.ClientSession()');
+  expect(aiohttp).toContain('asyncio.run(main())');
+  await row.click();
+  expect(await captureClipboard(() => panel.keyboard.press('p'))).toContain('import aiohttp');
+
+  await settings.click();
+  await library.selectOption('requests');
+  await closeSettings();
+});
+
+async function addForwardingHeader(name: string, value: string) {
+  await panel.getByRole('button', { name: 'Add header', exact: true }).click();
+  await panel.getByLabel(/^Header \d+ name$/).last().fill(name);
+  await panel.getByLabel(/^Header \d+ value$/).last().fill(value);
+}
+
+test('edit a POST body and forward: the server and inspector receive the edited values', async () => {
   await setIntercept('requests');
   const done = page.evaluate(() =>
     (window as any).api('/api/echo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"name":"original"}' }),
@@ -436,12 +506,52 @@ test('edit a POST body and forward: the server receives the edited bytes', async
   await expect(detail).toBeVisible();
   await detail.getByRole('button', { name: 'Edit & forward', exact: true }).click();
   await panel.getByLabel('Request body').fill('{"name":"EDITED ✓"}');
+  await addForwardingHeader('X-Wirefolio-Request', 'edited-request-header');
   await panel.getByRole('button', { name: 'Forward edited' }).click();
   const res = await done;
   expect(res.status).toBe(200);
   const got = fx.received.find((r) => r.url === '/api/echo')!;
   expect(got.body.toString('utf8')).toBe('{"name":"EDITED ✓"}');
   expect(Number(got.headers['content-length'])).toBe(Buffer.byteLength('{"name":"EDITED ✓"}'));
+  expect(got.headers['x-wirefolio-request']).toBe('edited-request-header');
+  await expect(held).toHaveAttribute('data-state', 'complete');
+  await detail.getByRole('tab', { name: 'Payload', exact: true }).click();
+  await expect(detail.getByTestId('body')).toContainText('EDITED ✓');
+  await detail.getByRole('tab', { name: 'Headers', exact: true }).click();
+  await expect(detail.getByText('edited-request-header', { exact: true })).toBeVisible();
+});
+
+test('refreshes a forwarded request even when another panel inspects a different row', async () => {
+  await page.evaluate(() => (window as any).api('/api/json?selected=elsewhere'));
+  const [secondPanel] = await Promise.all([
+    ctx.waitForEvent('page'),
+    sw.evaluate((url) => chrome.windows.create({ url, type: 'popup' }), panel.url()),
+  ]);
+  try {
+    const otherRow = secondPanel.getByTestId('row').filter({ hasText: 'selected=elsewhere' });
+    await expect(otherRow).toBeVisible();
+
+    await setIntercept('requests');
+    const done = page.evaluate(() => (window as any).api('/api/echo', { method: 'POST', body: 'first panel original' }));
+    const held = rowFor('/api/echo');
+    await expect(held).toHaveAttribute('data-state', 'pending-request');
+    await held.locator('.urlcell').click();
+    const detail = panel.getByTestId('detail');
+    await detail.getByRole('button', { name: 'Edit & forward', exact: true }).click();
+    await detail.getByLabel('Request body').fill('first panel edited');
+
+    await otherRow.click();
+    await secondPanel.getByRole('tab', { name: 'Response', exact: true }).click();
+    await expect(secondPanel.getByTestId('body')).toContainText('"server"');
+
+    await detail.getByRole('button', { name: 'Forward edited' }).click();
+    expect((await done).status).toBe(200);
+    await detail.getByRole('tab', { name: 'Payload', exact: true }).click();
+    await expect(detail.getByTestId('body')).toHaveText('first panel edited');
+    await expect(secondPanel.getByTestId('body')).toContainText('"server"');
+  } finally {
+    await secondPanel.close();
+  }
 });
 
 test('plain Forward releases the request unchanged', async () => {
@@ -467,17 +577,50 @@ test('Block makes the page fetch reject', async () => {
 
 test('rewrite status, headers and body of a response', async () => {
   await setIntercept('responses');
-  const done = page.evaluate(() => (window as any).api('/api/json'));
+  const done = page.evaluate(async () => {
+    const response = await fetch('/api/json');
+    return { status: response.status, header: response.headers.get('x-wirefolio-response'), json: await response.json() };
+  });
   const held = panel.locator('[data-testid=row][data-state=pending-response]');
   await expect(held).toHaveCount(1);
   await held.locator('.urlcell').click();
   await panel.getByRole('button', { name: /Edit & forward/ }).click();
   await panel.getByLabel('Status', { exact: true }).fill('201');
   await panel.getByLabel('Response body').fill('{"ok":false,"source":"edited"}');
+  await addForwardingHeader('X-Wirefolio-Response', 'edited-response-header');
   await panel.getByRole('button', { name: 'Forward edited' }).click();
-  const res = await done;
-  expect(res.status).toBe(201);
-  expect(JSON.parse(res.text)).toEqual({ ok: false, source: 'edited' });
+  expect(await done).toEqual({ status: 201, header: 'edited-response-header', json: { ok: false, source: 'edited' } });
+  await expect(rowFor('/api/json')).toHaveAttribute('data-state', 'complete');
+  const detail = panel.getByTestId('detail');
+  await detail.getByRole('tab', { name: 'Response', exact: true }).click();
+  await expect(detail.getByTestId('body')).toContainText('"edited"');
+  await detail.getByRole('tab', { name: 'Headers', exact: true }).click();
+  await expect(detail.getByText('edited-response-header', { exact: true })).toBeVisible();
+});
+
+test('shows header-only edits alongside the original response body', async () => {
+  await setIntercept('responses');
+  const done = page.evaluate(async () => {
+    const res = await fetch('/api/json');
+    return { header: res.headers.get('x-wirefolio-response'), status: res.status, json: await res.json() };
+  });
+  const row = rowFor('/api/json');
+  await expect(row).toHaveAttribute('data-state', 'pending-response');
+  await row.locator('.urlcell').click();
+  await panel.getByRole('button', { name: 'Edit & forward', exact: true }).click();
+  await addForwardingHeader('X-Wirefolio-Response', 'header-only');
+  await panel.getByRole('button', { name: 'Forward edited' }).click();
+  expect(await done).toEqual({ header: 'header-only', status: 200, json: { ok: true, source: 'server' } });
+
+  const detail = panel.getByTestId('detail');
+  await detail.getByRole('tab', { name: 'Headers', exact: true }).click();
+  await expect(detail.getByText('header-only', { exact: true })).toBeVisible();
+  await detail.getByRole('tab', { name: 'Response', exact: true }).click();
+  await expect(detail.getByTestId('body')).toContainText('"server"');
+  const controls = detail.getByRole('button', { name: 'Copy body', exact: true }).locator('..');
+  await expect(controls.getByRole('button')).toHaveText(['Copy body', 'Show raw']);
+  await controls.getByRole('button', { name: 'Show raw', exact: true }).click();
+  await expect(detail.getByTestId('body')).toHaveText('{"ok":true,"source":"server"}');
 });
 
 test('editing a gzip response body shows edited JSON, not mojibake', async () => {
@@ -492,6 +635,12 @@ test('editing a gzip response body shows edited JSON, not mojibake', async () =>
   await panel.getByLabel('Response body').fill('{"ok":true,"source":"edited-gzip"}');
   await panel.getByRole('button', { name: 'Forward edited' }).click();
   expect(await done).toEqual({ ok: true, source: 'edited-gzip' });
+  const detail = panel.getByTestId('detail');
+  await detail.getByRole('tab', { name: 'Response', exact: true }).click();
+  await expect(detail.getByTestId('body')).toContainText('"edited-gzip"');
+  await detail.getByRole('tab', { name: 'Headers', exact: true }).click();
+  await expect(detail.getByText('Content-Encoding', { exact: false })).toHaveCount(0);
+  await expect(detail.getByText('Content-Length', { exact: false }).locator('..')).toContainText(String(Buffer.byteLength('{"ok":true,"source":"edited-gzip"}')));
 });
 
 test('a paused request can be copied as cURL before forwarding', async () => {

@@ -5,8 +5,10 @@ import { toFetch } from './fetchgen';
 import { isPseudo } from './headers';
 
 export type Shell = 'bash' | 'powershell' | 'cmd';
+export type PythonLibrary = 'requests' | 'httpx' | 'aiohttp';
 export interface CodegenOptions {
   shell?: Shell;
+  pythonLibrary?: PythonLibrary;
   includeAllHeaders?: boolean;
 }
 

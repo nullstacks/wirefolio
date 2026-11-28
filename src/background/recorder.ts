@@ -1,13 +1,16 @@
 import type { Protocol } from 'devtools-protocol';
-import type { CapturedRequest, Hdr } from '../core/types';
+import type { Body, CapturedRequest, Hdr } from '../core/types';
 import type { Ctx } from './context';
-import { bodyFromCdp, buildBody, hasBodyContent } from '../core/body';
+import { bodyFromCdp, bodyFromText, buildBody, hasBodyContent } from '../core/body';
 import { base64ToBytes, isTextualMime, mimeFromContentType, uid } from '../core/util';
-import { fromCdpHeaders, getHeader } from '../core/headers';
+import { fromCdpHeaders, fromEntries, getHeader } from '../core/headers';
+import type { ContinueRequestParams, ResponseAction } from '../core/forward';
 import { computeTiming, type ResourceTimingLike } from '../core/timing';
 
 const key = (tabId: number, networkId: string) => `${tabId}:${networkId}`;
 const stripFrag = (u: string) => u.split('#')[0];
+
+type ForwardedField = 'url' | 'method' | 'requestHeaders' | 'requestBody' | 'responseStatus' | 'responseHeaders' | 'responseBody';
 
 /**
  * Observation layer: Network.* events → CapturedRequest rows. Works with interception off.
@@ -21,6 +24,8 @@ export class Recorder {
   private rawTiming = new Map<string, ResourceTimingLike>(); // row id → timing until the download ends
   private extraReq = new Map<string, Hdr[]>();
   private extraRes = new Map<string, Hdr[]>();
+  // Late Network events may still describe the original data. Protect only fields Chrome accepted as edits.
+  private forwarded = new WeakMap<CapturedRequest, Set<ForwardedField>>();
 
   constructor(private ctx: Ctx) {}
 
@@ -143,6 +148,62 @@ export class Recorder {
     return undefined;
   }
 
+  recordForwardedRequest(row: CapturedRequest, params: ContinueRequestParams, body?: string) {
+    const fields = this.forwardedFields(row);
+    if (params.url !== undefined) {
+      row.url = params.url;
+      fields.add('url');
+    }
+    if (params.method !== undefined) {
+      row.method = params.method;
+      fields.add('method');
+    }
+    if (params.headers !== undefined) {
+      row.requestHeaders = fromEntries(params.headers);
+      fields.add('requestHeaders');
+    }
+    const mimeType = mimeFromContentType(getHeader(row.requestHeaders, 'content-type'));
+    if (params.postData !== undefined && body !== undefined) {
+      this.recordBody(row, 'request', bodyFromText(body, mimeType, this.ctx.store.limits.bodyCap));
+      fields.add('requestBody');
+    } else if (row.requestBody && params.headers !== undefined) {
+      row.requestBody = { ...row.requestBody, mimeType };
+    }
+    row.edited = true;
+  }
+
+  recordForwardedResponse(row: CapturedRequest, action: Extract<ResponseAction, { changed: true }>, statusText: string, body?: string) {
+    const response = row.response;
+    if (!response) return;
+    const fields = this.forwardedFields(row);
+    const { responseCode, responsePhrase, responseHeaders } = action.params;
+    response.status = responseCode;
+    response.statusText = responsePhrase ?? statusText;
+    response.headers = fromEntries(responseHeaders);
+    response.mimeType = mimeFromContentType(getHeader(response.headers, 'content-type'));
+    if (response.body) response.body = { ...response.body, mimeType: response.mimeType };
+    fields.add('responseStatus');
+    fields.add('responseHeaders');
+    if (action.kind === 'fulfill' && body !== undefined) {
+      this.recordBody(row, 'response', bodyFromText(body, response.mimeType ?? '', this.ctx.store.limits.bodyCap));
+      fields.add('responseBody');
+    }
+    row.edited = true;
+  }
+
+  private forwardedFields(row: CapturedRequest): Set<ForwardedField> {
+    const fields = this.forwarded.get(row) ?? new Set<ForwardedField>();
+    this.forwarded.set(row, fields);
+    return fields;
+  }
+
+  private recordBody(row: CapturedRequest, side: 'request' | 'response', body: Body) {
+    for (const id of this.ctx.store.setBody(row.id, side, body)) {
+      const evicted = this.ctx.store.get(id);
+      if (evicted) this.ctx.touch(evicted);
+    }
+  }
+
   // ---- Network.* ----------------------------------------------------------------------------
 
   private onWillBeSent(tabId: number, e: Protocol.Network.RequestWillBeSentEvent) {
@@ -159,44 +220,46 @@ export class Recorder {
       resourceType: e.type ?? 'Other',
       startedAt,
     };
-    const ct = getHeader(headers, 'content-type');
-
     let row: CapturedRequest;
     if (e.redirectResponse && existing) {
       const born = this.prevHop.get(existing.id);
-      if (born !== undefined && stripFrag(existing.url) === stripFrag(url)) {
+      if (born !== undefined && (this.forwarded.get(existing)?.has('url') || stripFrag(existing.url) === stripFrag(url))) {
         // The new hop already exists (born from a pause): just close out the previous one.
         this.prevHop.delete(existing.id);
         const prev = this.ctx.store.get(born);
         if (prev) this.finishRedirect(prev, e.redirectResponse, startedAt);
-        row = Object.assign(existing, init);
+        row = existing;
       } else {
         this.finishRedirect(existing, e.redirectResponse, startedAt);
         row = this.create(tabId, e.requestId, init);
       }
     } else if (existing && !this.mono.has(existing.id) && !existing.response) {
-      row = Object.assign(existing, { ...init, requestBody: existing.requestBody });
+      row = existing;
     } else {
       row = this.create(tabId, e.requestId, init);
     }
+    const forwarded = this.forwarded.get(row);
+    if (row === existing) {
+      for (const field of ['method', 'url', 'requestHeaders'] as const) {
+        if (forwarded?.has(field)) delete init[field];
+      }
+      Object.assign(row, init);
+    }
     this.mono.set(row.id, e.timestamp);
 
-    if (e.request.postData !== undefined) {
-      row.requestBody = bodyFromCdp({ body: e.request.postData }, mimeFromContentType(ct), this.ctx.store.limits.bodyCap);
-    } else if (e.request.hasPostData && !row.requestBody) {
-      void this.fetchPostData(row, ct);
+    if (!forwarded?.has('requestBody')) {
+      const ct = getHeader(row.requestHeaders, 'content-type');
+      if (e.request.postData !== undefined) {
+        this.recordBody(row, 'request', bodyFromCdp({ body: e.request.postData }, mimeFromContentType(ct), this.ctx.store.limits.bodyCap));
+      } else if (e.request.hasPostData && !row.requestBody) {
+        void this.fetchPostData(row, ct);
+      }
     }
     this.ctx.touch(row);
   }
 
   private finishRedirect(row: CapturedRequest, res: Protocol.Network.Response, nextStartMs: number) {
-    row.response = {
-      status: res.status,
-      statusText: res.statusText,
-      headers: fromCdpHeaders(res.headers as Record<string, string>),
-      mimeType: res.mimeType,
-      protocol: res.protocol,
-    };
+    this.recordObservedResponse(row, res, fromCdpHeaders(res.headers));
     if (row.state === 'in-flight') row.state = 'complete';
     row.endedAt = nextStartMs;
     this.ctx.touch(row);
@@ -207,7 +270,8 @@ export class Recorder {
       const r = await this.ctx.session.send(row.tabId, 'Network.getRequestPostData', { requestId: row.networkId! });
       const pd = r as unknown as { postData: string; base64Encoded?: boolean };
       const body = bodyFromCdp({ body: pd.postData, base64Encoded: pd.base64Encoded }, mimeFromContentType(contentType), this.ctx.store.limits.bodyCap);
-      this.ctx.store.setBody(row.id, 'request', body);
+      if (this.forwarded.get(row)?.has('requestBody')) return;
+      this.recordBody(row, 'request', body);
       this.ctx.touch(row);
     } catch {
       /* body no longer available */
@@ -217,7 +281,7 @@ export class Recorder {
   private onRequestExtra(tabId: number, e: Protocol.Network.RequestWillBeSentExtraInfoEvent) {
     const headers = fromCdpHeaders(e.headers as Record<string, string>);
     const row = this.rowByNetworkId(tabId, e.requestId);
-    if (row && !row.response) {
+    if (row && !row.response && !this.forwarded.get(row)?.has('requestHeaders')) {
       row.requestHeaders = headers; // the extra-info list is the one with Cookie etc.
       this.ctx.touch(row);
     } else if (!row) this.extraReq.set(key(tabId, e.requestId), headers);
@@ -228,14 +292,7 @@ export class Recorder {
     if (!row) return;
     const extra = this.extraRes.get(key(tabId, e.requestId));
     this.extraRes.delete(key(tabId, e.requestId));
-    row.response = {
-      ...row.response,
-      status: e.response.status,
-      statusText: e.response.statusText,
-      headers: extra ?? fromCdpHeaders(e.response.headers as Record<string, string>),
-      mimeType: e.response.mimeType,
-      protocol: e.response.protocol,
-    };
+    this.recordObservedResponse(row, e.response, extra ?? fromCdpHeaders(e.response.headers));
     if (e.type) row.resourceType = e.type;
     if (e.response.timing) {
       this.rawTiming.set(row.id, e.response.timing);
@@ -244,10 +301,26 @@ export class Recorder {
     this.ctx.touch(row);
   }
 
+  private recordObservedResponse(row: CapturedRequest, response: Protocol.Network.Response, headers: Hdr[]) {
+    const forwarded = this.forwarded.get(row);
+    const previous = row.response;
+    const keepStatus = forwarded?.has('responseStatus') && previous;
+    const keepHeaders = forwarded?.has('responseHeaders') && previous;
+    row.response = {
+      ...previous,
+      status: keepStatus ? previous.status : response.status,
+      statusText: keepStatus ? previous.statusText : response.statusText,
+      headers: keepHeaders ? previous.headers : headers,
+      mimeType: keepHeaders ? previous.mimeType : response.mimeType,
+      protocol: response.protocol,
+    };
+  }
+
   private onResponseExtra(tabId: number, e: Protocol.Network.ResponseReceivedExtraInfoEvent) {
     const headers = fromCdpHeaders(e.headers as Record<string, string>);
     const row = this.rowByNetworkId(tabId, e.requestId);
     if (row?.response) {
+      if (this.forwarded.get(row)?.has('responseHeaders')) return;
       row.response.headers = headers;
       this.ctx.touch(row);
     } else this.extraRes.set(key(tabId, e.requestId), headers);
@@ -287,16 +360,14 @@ export class Recorder {
   async fetchBody(rowId: string): Promise<void> {
     const row = this.ctx.store.get(rowId);
     if (!row || !row.response || !row.networkId) return;
-    if (hasBodyContent(row.response.body)) return;
+    if (hasBodyContent(row.response.body) || this.forwarded.get(row)?.has('responseBody')) return;
     const mime = row.response.mimeType ?? mimeFromContentType(getHeader(row.response.headers, 'content-type'));
     try {
       const r = await this.ctx.session.send(row.tabId, 'Network.getResponseBody', { requestId: row.networkId });
-      const evicted = this.ctx.store.setBody(row.id, 'response', bodyFromCdp(r, mime, this.ctx.store.limits.bodyCap));
-      for (const id of evicted) {
-        const er = this.ctx.store.get(id);
-        if (er) this.ctx.touch(er);
-      }
+      if (this.forwarded.get(row)?.has('responseBody')) return;
+      this.recordBody(row, 'response', bodyFromCdp(r, row.response.mimeType ?? mime, this.ctx.store.limits.bodyCap));
     } catch {
+      if (this.forwarded.get(row)?.has('responseBody')) return;
       // Chrome dropped it from its buffer (or the session is gone).
       row.response.body = { mimeType: mime, isBinary: false, truncated: false, evicted: true, byteLength: 0 };
     }

@@ -12,7 +12,7 @@ npx playwright install chromium
 npm test
 ```
 
-The suite runs Vitest, type-checks and builds the extension, then runs Playwright against the unpacked build and a loopback fixture server. The cURL and Python round-trip tests depend on the relevant executables. Python HTTP round trips also require the `requests` package.
+The suite runs Vitest, type-checks and builds the extension, then runs Playwright against the unpacked build and a loopback fixture server. The cURL and Python round-trip tests depend on the relevant executables. Python HTTP round trips use the installed packages among `requests`, `httpx`, and `aiohttp`.
 
 | Command | What it does |
 | --- | --- |
@@ -51,6 +51,6 @@ Request header edits replace the captured list. Wirefolio strips pseudo-headers 
 
 1. Align the versions in `package.json`, the project entries in `package-lock.json`, and `public/manifest.json`.
 2. Run `npm test` from a clean checkout and check the production build.
-3. ZIP the contents of `dist/` with `manifest.json` at the archive root. Include `background.js`, `sidepanel.html`, assets, and icons. Source maps are optional.
+3. ZIP the contents of `dist/` with `manifest.json` at the archive root. Include `background.js`, `sidepanel.html`, `THIRD-PARTY-LICENSES.md`, assets, and icons. Source maps are optional.
 4. Load the extracted package in a clean Chrome profile and record a request against a local app.
 5. Tag that commit as `v<version>` and attach the Chrome ZIP to a GitHub release. GitHub’s generated source archives are for reviewing source. Install the separately attached Chrome ZIP.

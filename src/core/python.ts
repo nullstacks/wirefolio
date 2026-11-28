@@ -2,7 +2,7 @@ import type { CapturedRequest, Hdr } from './types';
 import type { CodegenOptions } from './codegen';
 import { replayHeaders } from './codegen';
 import { bodyBytes, hasBodyContent } from './body';
-import { bytesToBase64 } from './util';
+import { bytesToBase64, utf8 } from './util';
 import { getHeader } from './headers';
 
 /** Python str literal. JSON string escaping is a valid subset of Python's, and never yields true/false/null. */
@@ -42,20 +42,39 @@ function headerDict(headers: Hdr[]): string {
   return `{\n${items.map((i) => `    ${i},`).join('\n')}\n}`;
 }
 
+function headerPairs(headers: Hdr[], library: 'httpx' | 'aiohttp'): string {
+  // HTTPX's string header API expects ASCII. Pass UTF-8 bytes for non-ASCII values.
+  const items = headers.map(([name, value]) => {
+    const literal = library === 'httpx' && /[^\x00-\x7f]/.test(value)
+      ? pyBytes(utf8(value))
+      : pyStr(value);
+    return `(${pyStr(name)}, ${literal})`;
+  });
+  const oneLine = `[${items.join(', ')}]`;
+  if (oneLine.length <= 80) return oneLine;
+  return `[\n${items.map((item) => `    ${item},`).join('\n')}\n]`;
+}
+
 const SHORTHAND = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options']);
 
 export function toPython(req: CapturedRequest, opts: CodegenOptions = {}): string {
+  const library = opts.pythonLibrary === 'httpx' || opts.pythonLibrary === 'aiohttp' ? opts.pythonLibrary : 'requests';
   const headers = replayHeaders(req, opts.includeAllHeaders);
   const body = req.requestBody;
   const withBody = hasBodyContent(body);
   const needsBase64 = withBody && body!.isBinary;
 
   const out: string[] = [];
-  out.push('import requests');
+  if (library === 'aiohttp') out.push('import asyncio');
+  out.push(`import ${library}`);
   if (needsBase64) out.push('import base64');
+  if (library === 'aiohttp') out.push('from yarl import URL');
   out.push('');
   out.push(`url = ${pyStr(req.url)}`);
-  if (headers.length) out.push(`headers = ${headerDict(headers)}`);
+  if (headers.length) {
+    const rendered = library === 'requests' ? headerDict(headers) : headerPairs(headers, library);
+    out.push(`headers = ${rendered}`);
+  }
 
   if (withBody) {
     const ct = getHeader(req.requestHeaders, 'content-type') ?? '';
@@ -76,17 +95,33 @@ export function toPython(req: CapturedRequest, opts: CodegenOptions = {}): strin
     );
   }
 
-  const m = req.method.toLowerCase();
-  const args = ['url'];
+  const method = pyStr(req.method);
+  const args = [library === 'aiohttp' ? 'URL(url, encoded=True)' : 'url'];
   if (headers.length) args.push('headers=headers');
-  if (withBody) args.push('data=data');
+  if (withBody) args.push(library === 'httpx' ? 'content=data' : 'data=data');
   out.push('');
-  out.push(
-    SHORTHAND.has(m)
-      ? `response = requests.${m}(${args.join(', ')})`
-      : `response = requests.request(${pyStr(req.method)}, ${args.join(', ')})`,
-  );
-  out.push('print(response.status_code)');
-  out.push('print(response.text)');
+
+  if (library === 'aiohttp') {
+    args.push('allow_redirects=False');
+    out.push(
+      'async def main():',
+      '    async with aiohttp.ClientSession() as session:',
+      `        async with session.request(${method}, ${args.join(', ')}) as response:`,
+      '            print(response.status)',
+      '            print(await response.text(errors="replace"))',
+      '',
+      'if __name__ == "__main__":',
+      '    asyncio.run(main())',
+    );
+  } else {
+    const shorthand = req.method.toLowerCase();
+    out.push(
+      library === 'requests' && SHORTHAND.has(shorthand)
+        ? `response = requests.${shorthand}(${args.join(', ')})`
+        : `response = ${library}.request(${method}, ${args.join(', ')})`,
+      'print(response.status_code)',
+      'print(response.text)',
+    );
+  }
   return out.join('\n');
 }

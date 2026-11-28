@@ -1,18 +1,29 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { CapturedRequest, Hdr, Phase, Rule } from '../core/types';
 import type { UiMsg } from '../core/protocol';
 import type { CodeKind } from '../core/codegen';
+import { mimeFromContentType } from '../core/util';
 import { copyText, fmtSize, fmtTime, hexPreview, isJson } from './fmt';
 import { highlightJson } from './Json';
 import { Editor } from './Editor';
 import { Icon } from './Icons';
 import { statusClass, statusLabel } from './fmt';
 import { previewFormat, ResponsePreview } from './ResponsePreview';
+import type { ResponseLanguage } from './ResponseSyntax';
 
 export type Tab = 'Headers' | 'Payload' | 'Response' | 'Timing' | 'Rules';
 export const TABS: Tab[] = ['Headers', 'Payload', 'Response', 'Timing', 'Rules'];
 
-const HIGHLIGHT_LIMIT = 200_000;
+const ResponseSyntax = lazy(() => import('./ResponseSyntax'));
+const JSON_HIGHLIGHT_LIMIT = 200_000;
+const SOURCE_HIGHLIGHT_LIMIT = 64_000;
+
+function responseLanguage(contentType: string): ResponseLanguage | undefined {
+  const mime = mimeFromContentType(contentType);
+  if (mime === 'text/html' || mime.endsWith('/xml') || mime.endsWith('+xml')) return 'markup';
+  if (mime === 'text/css') return 'css';
+  if (/\/(?:x-)?(?:java|ecma)script$/.test(mime)) return 'javascript';
+}
 
 function HeaderTable({ title, headers, flash }: { title: string; headers: Hdr[]; flash: (m: string) => void }) {
   return (
@@ -36,9 +47,9 @@ function HeaderTable({ title, headers, flash }: { title: string; headers: Hdr[];
   );
 }
 
-function CopyBodyButton({ text, flash, className }: { text: string; flash: (m: string) => void; className?: string }) {
+function CopyBodyButton({ text, flash }: { text: string; flash: (m: string) => void }) {
   return (
-    <button className={className} onClick={async () => (await copyText(text)) && flash('Copied body')}>
+    <button onClick={async () => (await copyText(text)) && flash('Copied body')}>
       Copy body
     </button>
   );
@@ -49,13 +60,17 @@ function BodyView({
   empty,
   onFetch,
   flash,
-  showCopy = true,
+  previewButton,
+  previewContent,
+  highlightSource = false,
 }: {
   body: CapturedRequest['requestBody'];
   empty: string;
   onFetch?: () => void;
   flash: (m: string) => void;
-  showCopy?: boolean;
+  previewButton?: ReactNode;
+  previewContent?: ReactNode;
+  highlightSource?: boolean;
 }) {
   const [pretty, setPretty] = useState(true);
   if (!body) {
@@ -73,11 +88,16 @@ function BodyView({
   if (body.isBinary) {
     return (
       <>
-        <p className="note info">
-          Binary body, {fmtSize(body.byteLength)} ({body.mimeType || 'unknown type'}). Preview of the first bytes:
-        </p>
-        {body.base64 && <pre className="code mono">{hexPreview(body.base64)}</pre>}
-        {body.truncated && <p className="note warn">Only the first part was kept.</p>}
+        {previewButton && <div className="actions response-actions">{previewButton}</div>}
+        {previewContent ?? (
+          <>
+            <p className="note info">
+              Binary body, {fmtSize(body.byteLength)} ({body.mimeType || 'unknown type'}). Preview of the first bytes:
+            </p>
+            {body.base64 && <pre className="code mono">{hexPreview(body.base64)}</pre>}
+            {body.truncated && <p className="note warn">Only the first part was kept.</p>}
+          </>
+        )}
       </>
     );
   }
@@ -85,30 +105,35 @@ function BodyView({
   const json = isJson(text);
   const formatted = json ? JSON.stringify(JSON.parse(text), null, 2) : text;
   const shown = json && pretty ? formatted : text;
-  const canFormat = json && formatted !== text;
+  const canFormat = !previewContent && json && formatted !== text;
+  const language = highlightSource && !json && shown.length <= SOURCE_HIGHLIGHT_LIMIT
+    ? responseLanguage(body.mimeType)
+    : undefined;
   return (
     <>
       {body.truncated && (
         <p className="note warn">This body is {fmtSize(body.byteLength)}; only the first {fmtSize(text.length)} was kept.</p>
       )}
-      {(canFormat || showCopy) && (
-        <div className="actions tight">
+      {(previewButton || body.text !== undefined || canFormat) && (
+        <div className="actions response-actions">
+          {previewButton}
+          {body.text !== undefined && <CopyBodyButton text={body.text} flash={flash} />}
           {canFormat && (
-            <button className="link" onClick={() => setPretty(!pretty)}>
+            <button onClick={() => setPretty(!pretty)}>
               {pretty ? 'Show raw' : 'Pretty-print'}
             </button>
           )}
-          {showCopy && (
-            <>
-              <span className="spacer" />
-              <CopyBodyButton text={text} flash={flash} className="link" />
-            </>
-          )}
         </div>
       )}
-      <pre className="code mono" data-testid="body">
-        {json && shown.length < HIGHLIGHT_LIMIT ? highlightJson(shown) : shown}
-      </pre>
+      {previewContent ?? (
+        <pre className="code mono" data-testid="body">
+          {language ? (
+            <Suspense fallback={shown}>
+              <ResponseSyntax text={shown} language={language} />
+            </Suspense>
+          ) : json && shown.length < JSON_HIGHLIGHT_LIMIT ? highlightJson(shown) : shown}
+        </pre>
+      )}
     </>
   );
 }
@@ -156,29 +181,21 @@ function ResponseBody({ req, readOnly, previewsEnabled, flash, send }: Pick<Deta
   const body = req.response?.body;
   const format = previewsEnabled ? previewFormat(body) : undefined;
   const preview = !!format && showPreview;
-  const copyableText = body && !body.evicted && body.byteLength > 0 ? body.text : undefined;
+  const previewButton = format && (
+    <button onClick={() => setShowPreview(!showPreview)}>
+      {preview ? body?.isBinary ? 'Show bytes' : 'Show source' : 'Preview'}
+    </button>
+  );
   return (
-    <>
-      {(format || copyableText !== undefined) && (
-        <div className="actions response-actions">
-          {format && (
-            <button onClick={() => setShowPreview(!showPreview)}>
-              {preview ? body?.isBinary ? 'Show bytes' : 'Show source' : 'Preview'}
-            </button>
-          )}
-          {copyableText !== undefined && <CopyBodyButton text={copyableText} flash={flash} />}
-        </div>
-      )}
-      {preview && body && format ? <ResponsePreview format={format} body={body} /> : (
-        <BodyView
-          body={body}
-          empty={req.response ? 'The body has not been loaded yet.' : req.error ? `No response: ${req.error.reason}` : 'Waiting for a response.'}
-          onFetch={!readOnly && req.response && req.state === 'complete' ? () => send({ t: 'fetchBody', id: req.id }) : undefined}
-          flash={flash}
-          showCopy={false}
-        />
-      )}
-    </>
+    <BodyView
+      body={body}
+      empty={req.response ? 'The body has not been loaded yet.' : req.error ? `No response: ${req.error.reason}` : 'Waiting for a response.'}
+      onFetch={!readOnly && req.response && req.state === 'complete' ? () => send({ t: 'fetchBody', id: req.id }) : undefined}
+      flash={flash}
+      previewButton={previewButton}
+      highlightSource
+      previewContent={preview && body && format ? <ResponsePreview format={format} body={body} /> : undefined}
+    />
   );
 }
 

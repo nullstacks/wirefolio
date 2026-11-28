@@ -4,7 +4,7 @@
 
 Wirefolio is a Chrome extension for debugging requests from a browser tab. Watch traffic in a side panel, open a larger two-pane window, or pause a request or response to try a change while developing an app.
 
-[Download Wirefolio v0.4.0](https://github.com/nullstacks/wirefolio/releases/tag/v0.4.0) · [User guide](docs/usage.md) · [Privacy and permissions](docs/privacy.md) · [Development](docs/development.md)
+[Download Wirefolio v0.5.0](https://github.com/nullstacks/wirefolio/releases/tag/v0.5.0) · [User guide](docs/usage.md) · [Privacy and permissions](docs/privacy.md) · [Development](docs/development.md)
 
 ## Screenshots
 
@@ -20,7 +20,7 @@ Wirefolio is a Chrome extension for debugging requests from a browser tab. Watch
 
 You’ll need desktop Chrome 116 or later.
 
-1. Download **wirefolio-v0.4.0-chrome.zip** from the [v0.4.0 release](https://github.com/nullstacks/wirefolio/releases/tag/v0.4.0).
+1. Download **wirefolio-v0.5.0-chrome.zip** from the [v0.5.0 release](https://github.com/nullstacks/wirefolio/releases/tag/v0.5.0).
 2. Extract the archive to a folder you plan to keep. Check that `manifest.json` is directly inside that folder.
 3. Open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.
 4. Select the extracted folder, then open a web page.
@@ -36,11 +36,11 @@ To update, extract the new release into the same extension directory and click *
 | --- | --- |
 | Capture a page load | Click **Record and reload**. Check the hostname above the request list to confirm the target. |
 | Find requests | Combine resource chips with filters such as `status:404`, `method:post`, or `domain:localhost`. Open **Timing** for the phases Chrome reports. |
-| Inspect captured content | Open **Headers**, **Payload**, or **Response**. Choose **Preview** for captured HTML, images, audio, and video. |
+| Inspect captured content | Open **Headers**, **Payload**, or **Response**. Common source types get syntax coloring. Choose **Preview** for captured HTML, images, audio, and video. |
 | Keep a request | Right-click a row and select **Pin request**. The row turns blue. Open **Pinned** to revisit it after clearing the log, closing the tab, or restarting Chrome. |
 | Try a change | On a page you control, select an **Intercept** mode and choose **Forward**, **Edit & forward**, or **Block** on a held row. |
 | Repeat a change | Use **Rules** to match a route and pre-fill an edit or apply it automatically on future requests. |
-| Copy code | Use the **cURL**, **Python**, or **fetch** button in the detail pane or the right-click menu. |
+| Copy code | Use the **cURL**, **Python**, or **fetch** button in the detail pane or the right-click menu. Choose Requests, HTTPX, or aiohttp in **Settings**. |
 | Share capture metadata | Open **Settings → Export HAR → Metadata only** to export origins, methods, statuses, sizes, and timings. |
 
 ## Capture and privacy

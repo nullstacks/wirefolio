@@ -28,7 +28,7 @@ Click a column header to sort. In the right-click menu, **Only this domain** and
 ## Inspect and pin
 
 - **Headers** shows the captured request and response headers. Click a value to copy it.
-- **Payload** shows the request body. **Response** shows the response body and can format JSON.
+- **Payload** shows the request body. **Response** shows the response body and can format JSON. Its source view highlights JSON, HTML, XML, SVG, CSS, and JavaScript. Large responses display as plain text.
 - **Preview** opens static HTML or a browser-rendered image, audio, or video from the capture. HTML previews omit scripts, page styles, and external assets. Media requires a complete captured body and a format Chrome supports. Toggle **Enable response previews** in Settings.
 - **Timing** shows available DNS, connection, TLS, send, wait, and download timings. **Rules** shows the rules applied to the request.
 - Right-click a row and choose **Pin request**. Open **Pinned** to inspect a saved capture, or right-click it and choose **Unpin request** to remove it. Use the live list to forward or block paused traffic.
@@ -55,7 +55,7 @@ Enabled rules can apply changes or pause traffic with manual interception set to
 
 ## Copy and export
 
-Use **Copy** on a request to generate cURL, Python `requests`, or browser `fetch()` code. In **Settings**, choose Bash, Windows PowerShell, or cmd for cURL and optionally include all captured headers.
+Use **Copy** on a request to generate cURL, Python, or browser `fetch()` code. In **Settings**, choose Bash, Windows PowerShell, or cmd for cURL. For Python, choose **Requests**, **HTTPX**, or **aiohttp (async)**. Install the selected Python library in the environment where you run the copied script. The header option applies to all copy formats.
 
 | HAR mode | What it includes |
 | --- | --- |

@@ -62,9 +62,9 @@ export type ResponseAction =
       kind: 'continueResponse';
       params: {
         requestId: string;
-        responseCode?: number;
+        responseCode: number;
         responsePhrase?: string;
-        responseHeaders?: { name: string; value: string }[];
+        responseHeaders: { name: string; value: string }[];
       };
       changed: true;
     }
@@ -111,18 +111,17 @@ export function buildResponseAction(
     };
   }
   if (statusChanged || headersChanged) {
-    const params: {
-      requestId: string;
-      responseCode?: number;
-      responsePhrase?: string;
-      responseHeaders?: { name: string; value: string }[];
-    } = { requestId };
-    if (statusChanged) {
-      params.responseCode = edit.status;
-      if (edit.statusText) params.responsePhrase = edit.statusText;
-    }
-    if (headersChanged) params.responseHeaders = toEntries(edit.headers);
-    return { kind: 'continueResponse', params, changed: true };
+    // Fetch.continueResponse requires both status and headers when either is overridden.
+    return {
+      kind: 'continueResponse',
+      changed: true,
+      params: {
+        requestId,
+        responseCode: edit.status,
+        responsePhrase: edit.statusText || undefined,
+        responseHeaders: toEntries(edit.headers),
+      },
+    };
   }
   return { kind: 'continue', params: { requestId }, changed: false };
 }

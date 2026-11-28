@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Wirefolio — Network Inspector",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Record, inspect, and edit browser requests. Copy as cURL, Python, or fetch, or export a HAR.",
   "minimum_chrome_version": "116",
   "permissions": [

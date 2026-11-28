@@ -20,7 +20,7 @@ let rules: Rule[] = [];
 let targetTabId: number | undefined;
 let targetHostname: string | undefined;
 let targetRevision = 0;
-let selectedId: string | undefined;
+const selectedByPort = new Map<chrome.runtime.Port, string>();
 const recording = new Set<number>();
 let pins = new Map<string, CapturedRequest>();
 const pinning = new Set<string>();
@@ -39,7 +39,7 @@ const ctx: Ctx = {
   clearRows,
   removed: (ids) => broadcast({ t: 'removed', ids }),
   notice: (notice) => broadcast({ t: 'notice', notice }),
-  wantsBody: (id) => id === selectedId || pins.has(id) || pinning.has(id),
+  wantsBody: (id) => pins.has(id) || pinning.has(id) || [...selectedByPort.values()].includes(id),
 };
 const recorder = new Recorder(ctx);
 const interceptor = new Interceptor(ctx, recorder);
@@ -51,6 +51,7 @@ function post(port: chrome.runtime.Port, msg: BgMsg) {
     port.postMessage(msg);
   } catch {
     ports.delete(port);
+    selectedByPort.delete(port);
   }
 }
 function broadcast(msg: BgMsg) {
@@ -75,7 +76,7 @@ function hostnameOf(url?: string): string | undefined {
 }
 
 function setTarget(tab?: chrome.tabs.Tab) {
-  if (targetTabId !== tab?.id) selectedId = undefined;
+  if (targetTabId !== tab?.id) selectedByPort.clear();
   targetTabId = tab?.id;
   targetHostname = hostnameOf(tab?.url);
   broadcastTabs();
@@ -99,9 +100,9 @@ function flush() {
   dirty.clear();
   if (!rows.length) return;
   broadcast({ t: 'upserts', reqs: rows.map(toMeta), heldCount: targetHeldCount() });
-  if (selectedId) {
-    const sel = rows.find((r) => r.id === selectedId);
-    if (sel) broadcast({ t: 'detail', req: sel });
+  for (const [port, selectedId] of selectedByPort) {
+    const selected = rows.find((row) => row.id === selectedId);
+    if (selected) post(port, { t: 'detail', req: selected });
   }
   refreshPins(rows);
   updateBadge();
@@ -192,7 +193,7 @@ function refreshPins(rows: CapturedRequest[]) {
       const saved = next.get(row.id);
       if (!saved) continue;
       const newBody = !hasBodyContent(saved.response?.body) && hasBodyContent(row.response?.body);
-      if (finished(saved) && !newBody) continue;
+      if (finished(saved) && !newBody && (!row.edited || saved.edited)) continue;
       next.set(row.id, pinSnapshot(row, saved));
       changed = true;
     }
@@ -324,14 +325,18 @@ async function handleMessage(port: chrome.runtime.Port, m: UiMsg) {
         if (row) post(port, { t: 'detail', req: row, pinned: true });
         return;
       }
-      selectedId = m.id;
       const row = m.id ? store.get(m.id) : undefined;
-      if (!row) return;
+      if (!row) {
+        selectedByPort.delete(port);
+        return;
+      }
+      selectedByPort.set(port, row.id);
       store.touch(row.id);
       if (row.state === 'complete' && row.response && !row.response.body && session.has(row.tabId)) {
         await recorder.fetchBody(row.id);
       }
-      return post(port, { t: 'detail', req: row });
+      if (selectedByPort.get(port) === row.id) post(port, { t: 'detail', req: row });
+      return;
     }
     case 'peek': {
       const row = m.pinned ? pins.get(m.id) : store.get(m.id);
@@ -407,7 +412,10 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== PORT_NAME) return;
   ports.add(port);
   port.onMessage.addListener((m: UiMsg) => void ready.then(() => handleMessage(port, m)));
-  port.onDisconnect.addListener(() => ports.delete(port));
+  port.onDisconnect.addListener(() => {
+    ports.delete(port);
+    selectedByPort.delete(port);
+  });
 });
 
 const ownPage = (url?: string) => !!url && url.startsWith(chrome.runtime.getURL(''));

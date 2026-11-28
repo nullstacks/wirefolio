@@ -48,7 +48,7 @@ function HeaderGrid({
           </div>
         );
       })}
-      <button className="link" onClick={() => setRows([...rows, { name: '', value: '' }])}>
+      <button onClick={() => setRows([...rows, { name: '', value: '' }])}>
         Add header
       </button>
     </div>
@@ -180,7 +180,7 @@ export function Editor({
       />
       <div className="actions">
         {pretty && bodyEditable && (
-          <button className="link" onClick={() => setBody(pretty)}>
+          <button onClick={() => setBody(pretty)}>
             Pretty-print JSON
           </button>
         )}

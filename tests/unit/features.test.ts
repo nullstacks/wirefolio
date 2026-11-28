@@ -1,3 +1,4 @@
+import { version } from '../../public/manifest.json';
 import { describe, expect, it } from 'vitest';
 import { computeTiming } from '../../src/core/timing';
 import { generate } from '../../src/core/codegen';
@@ -82,7 +83,7 @@ describe('toHar', () => {
     };
     const har = toHar([captured, makeReq({ url: 'data:text/plain,secret-payload' })]);
     expect(JSON.stringify(har)).not.toContain('secret');
-    expect(har.log.creator).toEqual({ name: 'Wirefolio', version: '0.4.0' });
+    expect(har.log.creator).toEqual({ name: 'Wirefolio', version });
     expect(har.log.entries[0]).toMatchObject({
       request: { url: 'https://example.test:8443/', method: captured.method, bodySize: captured.requestBody.byteLength },
       response: { status: 200, bodySize: 321, content: { size: captured.response.body.byteLength } },

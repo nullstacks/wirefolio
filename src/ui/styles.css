@@ -67,8 +67,6 @@ button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accen
 button.danger { color: var(--err); }
 button.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--raised)); }
 button.big { min-height: 32px; padding: 4px 14px; font-weight: 600; }
-button.link { background: none; border: none; color: var(--accent); padding: 2px 0; min-height: 0; text-decoration: underline; text-underline-offset: 2px; }
-button.link:hover:not(:disabled) { background: none; }
 button.icon { padding: 0 8px; min-width: 26px; }
 .ibtn { position: relative; width: 28px; height: 28px; min-height: 28px; padding: 0; background: transparent; border-color: transparent; color: var(--dim); }
 .ibtn:hover:not(:disabled) { color: var(--text); background: var(--hover); border-color: transparent; }
@@ -174,7 +172,6 @@ kbd { font: 600 11px var(--mono); background: var(--raised); border: 1px solid v
 }
 .statusbar { display: flex; gap: 14px; align-items: center; padding: 3px 10px; border-top: 1px solid var(--line); background: var(--surface); color: var(--dim); font-size: 12px; }
 .statusbar .held-text { color: var(--held); font-weight: 600; }
-.statusbar .link { font-size: 12px; }
 
 /* ---------- welcome / empty ---------- */
 .welcome { position: absolute; inset: 56px 0 0; display: grid; place-items: center; padding: 16px; pointer-events: none; z-index: 1; }
@@ -223,11 +220,19 @@ h4 { margin: 14px 0 6px; font-size: 12px; font-weight: 700; color: var(--dim); t
 .note.warn { border-left-color: var(--warn); }
 .notice-block { display: grid; gap: 8px; justify-items: start; }
 .actions { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
-.actions.tight { margin: 0 0 4px; }
 .actions.center { justify-content: center; margin: 6px 0 0; }
 ul.plain { margin: 0 0 10px; padding-left: 18px; }
 .j-key { color: var(--accent); } .j-str { color: var(--ok); } .j-num { color: var(--held); }
 .j-bool { color: var(--info); } .j-null { color: var(--dim); font-style: italic; }
+/* Response source tokens use the same colors as the JSON viewer. */
+.syntax-tag, .syntax-selector, .syntax-property { color: var(--accent); }
+.syntax-keyword, .syntax-atrule, .syntax-doctype, .syntax-prolog,
+.syntax-function, .syntax-builtin, .syntax-class-name, .syntax-boolean { color: var(--info); }
+.syntax-string, .syntax-template-string, .syntax-attr-value, .syntax-cdata { color: var(--ok); }
+.syntax-attr-name, .syntax-number, .syntax-constant, .syntax-important,
+.syntax-unit, .syntax-entity, .syntax-regex { color: var(--held); }
+.syntax-comment, .syntax-punctuation { color: var(--dim); }
+.syntax-comment { font-style: italic; }
 .tbar { position: relative; height: 18px; background: var(--raised); border-radius: 5px; overflow: hidden; margin-bottom: 10px; }
 .tbar .ph { position: absolute; top: 0; bottom: 0; }
 .ph-0 { background: #a3afad; } .ph-1 { background: #6db3ff; } .ph-2 { background: #e6a43c; }
@@ -243,6 +248,7 @@ ul.plain { margin: 0 0 10px; padding-left: 18px; }
 .field-row { display: flex; gap: 8px; }
 .field.narrow { width: 90px; flex: none; } .field.grow { flex: 1; }
 .hgrid { display: grid; gap: 4px; }
+.hgrid > button { justify-self: start; }
 .hrow { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 28px; gap: 4px; }
 .hrow input { font-family: var(--mono); font-size: 12px; }
 .body-edit { width: 100%; min-height: 160px; resize: vertical; }

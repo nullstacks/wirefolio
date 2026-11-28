@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { HarMode } from '../core/har';
 import type { CapturedRequest, InterceptMode, Rule } from '../core/types';
-import { generate, type CodeKind, type Shell } from '../core/codegen';
+import { generate, type CodeKind, type PythonLibrary, type Shell } from '../core/codegen';
 import { newRule } from '../core/rules';
 import { useBackground } from './useBackground';
 import { CHIPS, TYPE_CHIPS, compareBy, matchesFilter, type Chip, type Sort, type SortKey, type TypeChip } from './filter';
@@ -99,6 +99,7 @@ export default function App() {
   const [savedTab, setTab] = usePref<Tab>('tab', 'Headers');
   const tab = TABS.includes(savedTab) ? savedTab : 'Headers';
   const [shell, setShell] = usePref<Shell>('shell', 'bash');
+  const [pythonLibrary, setPythonLibrary] = usePref<PythonLibrary>('pythonLibrary', 'requests');
   const [includeAllHeaders, setIncludeAllHeaders] = usePref('includeAllHeaders', false);
   const [previewsEnabled, setPreviewsEnabled] = usePref('responsePreviews', true);
   const [theme, setTheme] = usePref<Theme>('theme', 'auto');
@@ -195,9 +196,9 @@ export default function App() {
   const doCopy = useCallback(
     async (req: CapturedRequest, kind: CodeKind) => {
       const label = kind === 'curl' ? 'cURL' : kind === 'python' ? 'Python' : 'fetch';
-      if (await copyText(generate(kind, req, { shell, includeAllHeaders }))) flash(`Copied ${label}`);
+      if (await copyText(generate(kind, req, { shell, pythonLibrary, includeAllHeaders }))) flash(`Copied ${label}`);
     },
-    [shell, includeAllHeaders, flash],
+    [shell, pythonLibrary, includeAllHeaders, flash],
   );
   const copyDetail = pinnedView ? state.pinnedDetail : state.detail;
   const peeked = pinnedView ? state.pinnedPeeked : state.peeked;
@@ -523,6 +524,14 @@ export default function App() {
               <option value="cmd">cmd</option>
             </select>
           </label>
+          <label className="field">
+            <span>Python library</span>
+            <select value={pythonLibrary} onChange={(e) => setPythonLibrary(e.target.value as PythonLibrary)} aria-label="Python library">
+              <option value="requests">Requests</option>
+              <option value="httpx">HTTPX</option>
+              <option value="aiohttp">aiohttp (async)</option>
+            </select>
+          </label>
           <label className="inline pad">
             <input type="checkbox" checked={includeAllHeaders} onChange={(e) => setIncludeAllHeaders(e.target.checked)} />
             Include all headers when copying code
@@ -703,7 +712,7 @@ export default function App() {
                   <span>{fmtSize(transferred)} transferred</span>
                   {!pinnedView && heldCount > 0 && <span className="held-text">{heldCount} held</span>}
                   <span className="spacer" />
-                  <button className="link" onClick={() => setShowHelp(true)}>Shortcuts (?)</button>
+                  <button onClick={() => setShowHelp(true)}>Shortcuts (?)</button>
                 </footer>
               )}
             </section>

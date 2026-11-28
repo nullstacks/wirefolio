@@ -15,6 +15,7 @@ export default defineConfig({
     emptyOutDir: true,
     modulePreload: false,
     sourcemap: true,
+    license: { fileName: 'THIRD-PARTY-LICENSES.md' },
     rollupOptions: {
       input: {
         background: r('./src/background/index.ts'),

@@ -65,7 +65,7 @@ describe('buildResponseAction', () => {
     expect(a.kind).toBe('continueResponse');
     if (a.kind === 'continueResponse') {
       expect(a.params.responseCode).toBe(404);
-      expect(a.params.responseHeaders).toBeUndefined();
+      expect(a.params.responseHeaders).toEqual(orig.headers.map(([name, value]) => ({ name, value })));
     }
   });
 

@@ -222,17 +222,19 @@ export class Interceptor {
     if (!p) return;
     this.pending.delete(rowId);
     clearTimeout(p.timer);
+    if (row) {
+      // Chrome can report completion or pause at the next stage before the command resolves.
+      row.fetchId = undefined;
+      row.prefill = undefined;
+      if (row.state === 'pending-request' || row.state === 'pending-response') {
+        row.state = row.endedAt === undefined ? 'in-flight' : 'complete';
+      }
+    }
     try {
       if (p.stage === 'request') {
         const b = buildContinueRequest(p.fetchId, p.reqOrig, edit?.request);
         await this.ctx.session.send(p.tabId, 'Fetch.continueRequest', b.params as Protocol.Fetch.ContinueRequestRequest);
-        if (b.changed && row) {
-          row.edited = true;
-          // reflect what is actually being sent
-          if (b.params.url) row.url = b.params.url;
-          if (b.params.method) row.method = b.params.method;
-          if (edit?.request && b.params.headers) row.requestHeaders = edit.request.headers;
-        }
+        if (b.changed && row) this.rec.recordForwardedRequest(row, b.params, edit?.request?.body);
         b.warnings.forEach((w) => this.ctx.notice({ level: 'warn', text: w, tabId: p.tabId }));
       } else {
         const a = buildResponseAction(p.fetchId, p.resOrig!, edit?.response);
@@ -240,27 +242,13 @@ export class Interceptor {
         else if (a.kind === 'continueResponse') await this.ctx.session.send(p.tabId, 'Fetch.continueResponse', a.params);
         else await this.ctx.session.send(p.tabId, 'Fetch.continueRequest', a.params);
         if (a.changed && edit?.response && row) {
-          row.edited = true;
-          row.response = {
-            ...row.response!,
-            status: edit.response.status,
-            statusText: edit.response.statusText,
-            headers: edit.response.headers,
-          };
-          if (a.kind === 'fulfill' && edit.response.body !== undefined) {
-            this.ctx.store.setBody(row.id, 'response', bodyFromCdp({ body: edit.response.body }, row.response.mimeType ?? '', this.ctx.store.limits.bodyCap));
-          }
+          this.rec.recordForwardedResponse(row, a, edit.response.statusText, edit.response.body);
         }
       }
     } catch (e) {
       this.ctx.notice({ level: 'error', text: `Forward failed: ${msg(e)}`, tabId: p.tabId });
     }
-    if (row) {
-      row.fetchId = undefined;
-      row.prefill = undefined;
-      row.state = 'in-flight';
-      this.ctx.touch(row);
-    }
+    if (row) this.ctx.touch(row);
   }
 
   async block(rowId: string): Promise<void> {

@@ -86,6 +86,24 @@ export async function startFixture(): Promise<{
             <script src="/preview/external.js"></script>
             <img src="/preview/external.png" alt="External image">
             <a href="/preview/external-page">External link</a>`);
+        case '/source/example.svg':
+          res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+          return void res.end('<svg xmlns="http://www.w3.org/2000/svg"><rect width="8" height="8"/></svg>');
+        case '/source/example.xml':
+          res.writeHead(200, { 'Content-Type': 'application/example+xml' });
+          return void res.end('<item id="example">Ready</item>');
+        case '/source/example.css':
+          res.writeHead(200, { 'Content-Type': 'text/css' });
+          return void res.end('.notice { color: teal; }');
+        case '/source/large.css':
+          res.writeHead(200, { 'Content-Type': 'text/css' });
+          return void res.end('.notice { color: teal; } '.repeat(3000));
+        case '/source/example.js':
+          res.writeHead(200, { 'Content-Type': 'application/javascript' });
+          return void res.end('const ready = true;');
+        case '/source/example.txt':
+          res.writeHead(200, { 'Content-Type': 'text/plain' });
+          return void res.end('const ready = true;');
         case '/preview/pixel.png':
           res.writeHead(200, { 'Content-Type': 'image/png' });
           return void res.end(PIXEL);
