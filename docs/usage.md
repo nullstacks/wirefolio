@@ -23,6 +23,8 @@ Terms are combined with AND. A leading `-` excludes matches. Resource chips matc
 | `type:fetch domain:localhost` | Finds Fetch/XHR-group requests from hostnames containing `localhost` |
 | `domain:localhost -health` | Excludes URLs containing `health` from matching hostnames |
 
+**Saved filters** beside search saves named combinations of text, resource types, and status chips. Select a name to apply it or use **Delete** to remove it.
+
 Click a column header to sort. In the right-click menu, **Only this domain** and **Hide this domain** replace the text filter with a hostname filter.
 
 ## Inspect and pin
@@ -72,10 +74,11 @@ Both modes export the displayed tab’s capture. Review generated code and downl
 | `x` | Clear the current capture |
 | `j` / `k` or `↑` / `↓` | Move through requests. Arrow keys require focus in the list. |
 | `/` | Focus the filter |
-| `Enter` | Forward the selected held request when the list has focus |
+| `Enter` | With the request list focused, forward the selected held request or open the selected request in the side panel |
 | `c` / `p` / `f` | Copy as cURL, Python, or fetch |
 | `Esc` | Back out of the current control |
 | `?` | Show shortcuts |
+| `Shift+F10` | Open actions for the selected request when the list has focus |
 
 ## Troubleshooting
 

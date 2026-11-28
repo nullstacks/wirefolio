@@ -6,10 +6,11 @@ import { headersToText, linesToList, textToHeaders } from './fmt';
 
 function RuleForm({ rule, onChange, onDelete }: { rule: Rule; onChange: (r: Rule) => void; onDelete: () => void }) {
   const set = (p: Partial<Rule>) => onChange({ ...rule, ...p });
+  const [expanded, setExpanded] = useState(rule.name === 'New rule');
   const req = rule.request;
   const res = rule.response;
   return (
-    <details className="rule" open={rule.name === 'New rule'}>
+    <details className="rule" open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary>
         <input
           type="checkbox"

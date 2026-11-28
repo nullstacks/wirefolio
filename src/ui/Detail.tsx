@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { CapturedRequest, Hdr, Phase, Rule } from '../core/types';
 import type { UiMsg } from '../core/protocol';
 import type { CodeKind } from '../core/codegen';
@@ -211,10 +211,16 @@ export interface DetailProps {
   flash: (m: string) => void;
   tab: Tab;
   setTab: (t: Tab) => void;
+  focusOnOpen: boolean;
 }
 
-export function Detail({ req, readOnly, rules, previewsEnabled, onCopyCode, send, onClose, onCreateRule, flash, tab, setTab }: DetailProps) {
+export function Detail({ req, readOnly, rules, previewsEnabled, onCopyCode, send, onClose, onCreateRule, flash, tab, setTab, focusOnOpen }: DetailProps) {
   const held = !readOnly && (req.state === 'pending-request' || req.state === 'pending-response');
+  const tabId = useId();
+  const back = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (focusOnOpen) back.current?.focus({ preventScroll: true });
+  }, [focusOnOpen, req.id]);
   const [editing, setEditing] = useState(false);
   useEffect(() => setEditing(held && !!req.prefill), [req.id, held]); // eslint-disable-line react-hooks/exhaustive-deps
   const applied = rules.filter((r) => req.appliedRuleIds.includes(r.id));
@@ -223,7 +229,7 @@ export function Detail({ req, readOnly, rules, previewsEnabled, onCopyCode, send
   return (
     <aside className="detail" aria-label="Request details" data-testid="detail">
       <header className="detail-head">
-        <button className="ibtn" onClick={onClose} aria-label="Close details" title="Back to the list (Esc)">
+        <button ref={back} className="ibtn" onClick={onClose} aria-label="Close details" title="Back to the list (Esc)">
           <Icon name="back" />
         </button>
         <div className="detail-title">
@@ -250,13 +256,12 @@ export function Detail({ req, readOnly, rules, previewsEnabled, onCopyCode, send
       {held && (
         <div className="holdbar" role="status">
           <span className="pill">{req.state === 'pending-request' ? 'Held before sending' : 'Held before the page receives it'}</span>
-          <span className="spacer" />
           {!editing && (
-            <>
+            <div className="hold-actions">
               <button className="primary" onClick={() => send({ t: 'forward', id: req.id })}>Forward</button>
               <button onClick={() => setEditing(true)}>Edit &amp; forward</button>
               <button className="danger" onClick={() => send({ t: 'block', id: req.id })}>Block</button>
-            </>
+            </div>
           )}
         </div>
       )}
@@ -266,14 +271,22 @@ export function Detail({ req, readOnly, rules, previewsEnabled, onCopyCode, send
         <Editor key={req.id + req.state} req={req} send={send} onCancel={() => setEditing(false)} />
       ) : (
         <>
-          <nav className="tabs" role="tablist">
+          <nav className="tabs" role="tablist" aria-label="Request detail views" onKeyDown={(event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const index = TABS.indexOf(tab);
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 :
+              (index + TABS.length + (event.key === 'ArrowLeft' ? -1 : 1)) % TABS.length;
+            setTab(TABS[next]);
+            event.currentTarget.querySelectorAll('button')[next]?.focus();
+          }}>
             {TABS.map((t) => (
-              <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+              <button key={t} id={tabId + t} role="tab" aria-controls={tabId + "panel"} tabIndex={tab === t ? 0 : -1} aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
                 {t}
               </button>
             ))}
           </nav>
-          <div className="panel" role="tabpanel">
+          <div className="panel" role="tabpanel" id={tabId + "panel"} aria-labelledby={tabId + tab} tabIndex={0}>
             {tab === 'Headers' && (
               <>
                 <section>

@@ -135,6 +135,61 @@ test('navigates with arrows and forwards on Enter only with the list focused', a
   await setIntercept('off');
 });
 
+test('restores saved search and chips after reopening the panel', async () => {
+  await page.evaluate(async () => { await (window as any).api('/api/404'); });
+  const search = panel.getByRole('textbox', { name: 'Filter requests' });
+  await search.fill('status:404');
+  await panel.getByRole('button', { name: 'Errors', exact: true }).click();
+  await panel.getByRole('button', { name: 'Fetch/XHR', exact: true }).click();
+  await panel.getByRole('button', { name: 'Saved filters' }).click();
+  await panel.getByRole('textbox', { name: 'Filter name' }).fill('API errors');
+  await panel.getByRole('button', { name: 'Save current filter' }).click();
+  await expect(panel.getByRole('button', { name: 'API errors', exact: true })).toHaveAttribute('aria-current', 'true');
+
+  await panel.reload();
+  await panel.getByRole('button', { name: 'Saved filters' }).click();
+  await panel.getByRole('button', { name: 'API errors', exact: true }).click();
+  await expect(search).toHaveValue('status:404');
+  await expect(panel.getByRole('button', { name: 'Errors', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByRole('button', { name: 'Fetch/XHR', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(rowFor('/api/404')).toBeVisible();
+  await panel.getByRole('button', { name: 'Delete saved filter API errors' }).click();
+  await expect(panel.getByRole('button', { name: 'API errors', exact: true })).toHaveCount(0);
+});
+
+test('opens narrow request actions and details with managed keyboard focus', async () => {
+  const tab = new URL(panel.url()).searchParams.get('tab');
+  await panel.setViewportSize({ width: 320, height: 600 });
+  await panel.goto(`chrome-extension://${extId}/sidepanel.html?tab=${tab}`);
+  await setIntercept('requests');
+  await page.evaluate(() => { void (window as any).api('/api/echo?compact=1'); });
+  const held = rowFor('compact=1');
+  await expect(held.getByText('Paused', { exact: true }).first()).toBeVisible();
+  await held.locator('.urlcell').click();
+  await expect(panel.getByRole('button', { name: 'Close details' })).toBeFocused();
+  const headers = panel.getByRole('tab', { name: 'Headers' });
+  await headers.focus();
+  await panel.keyboard.press('ArrowRight');
+  await expect(panel.getByRole('tab', { name: 'Payload' })).toBeFocused();
+  await panel.keyboard.press('Escape');
+  await expect(panel.getByRole('listbox', { name: 'Captured requests' })).toBeFocused();
+
+  await panel.keyboard.press('ArrowDown');
+  await expect(held).toHaveAttribute('aria-selected', 'true');
+  await expect(panel.getByTestId('detail')).toHaveCount(0);
+  await panel.keyboard.press('Shift+F10');
+  await expect(panel.getByRole('menuitem', { name: 'Forward' })).toBeFocused();
+  await panel.keyboard.press('ArrowDown');
+  await expect(panel.getByRole('menuitem', { name: 'Block' })).toBeFocused();
+  await panel.keyboard.press('Escape');
+  await expect(panel.getByRole('menu')).toHaveCount(0);
+  await expect(panel.getByRole('listbox', { name: 'Captured requests' })).toBeFocused();
+  await panel.getByRole('button', { name: 'Settings' }).click();
+  await expect(panel.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  await panel.keyboard.press('Escape');
+  await expect(panel.getByRole('button', { name: 'Settings' })).toBeFocused();
+});
+
 test('downloads metadata by default and asks before exporting full HAR', async () => {
   await setIntercept('off');
   const query = '/api/echo?token=secret-query';
@@ -162,16 +217,15 @@ test('downloads metadata by default and asks before exporting full HAR', async (
     response: expect.objectContaining({ status: 200 }),
   }));
 
-  const messages: string[] = [];
-  panel.once('dialog', (dialog) => {
-    messages.push(dialog.message());
-    return dialog.dismiss();
-  });
-  const fullButton = 'Full HAR…';
-  await panel.getByRole('button', { name: fullButton }).click();
-  expect(messages[0]).toMatch(/credentials.*full URLs.*headers.*request and response bodies/i);
-  panel.once('dialog', (dialog) => dialog.accept());
-  const full = JSON.parse(await readDownload(fullButton, 'full'));
+  const fullButton = panel.getByRole('button', { name: 'Full HAR…' });
+  await fullButton.click();
+  const review = panel.getByRole('group', { name: 'Confirm Full HAR' });
+  await expect(review).toContainText(/credentials.*full URLs.*headers.*request and response bodies/i);
+  await expect(review.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await review.getByRole('button', { name: 'Cancel' }).click();
+  await expect(fullButton).toBeFocused();
+  await fullButton.click();
+  const full = JSON.parse(await readDownload('Export Full HAR', 'full'));
   const entry = full.log.entries.find((candidate: { request: { url: string } }) => candidate.request.url.endsWith(query));
   expect(entry.request.headers).toContainEqual(expect.objectContaining({ name: expect.stringMatching(/^authorization$/i), value: 'Bearer secret-credential' }));
   expect(entry.request.queryString).toEqual([{ name: 'token', value: 'secret-query' }]);
@@ -286,7 +340,7 @@ test('scrolls the pop-out request list and detail panes independently', async ()
   expect(await rootOffset()).toBe(0);
 
   const listAfterWheel = await offset(list);
-  await detail.hover();
+  await detail.hover({ position: { x: 48, y: 33 } });
   await panel.mouse.wheel(0, 300);
   await expect.poll(() => offset(detail)).toBeGreaterThan(0);
   expect(await offset(list)).toBe(listAfterWheel);
