@@ -6,6 +6,16 @@ Wirefolio is a Chrome extension for debugging requests from a browser tab. Watch
 
 [Download Wirefolio v0.4.0](https://github.com/nullstacks/wirefolio/releases/tag/v0.4.0) · [User guide](docs/usage.md) · [Privacy and permissions](docs/privacy.md) · [Development](docs/development.md)
 
+## Screenshots
+
+**Pop-out inspector** with a pinned request, timing waterfall, and formatted JSON response.
+
+![Dark Wirefolio pop-out with a blue pinned request and the selected request's JSON response](docs/images/popout.png)
+
+**Chrome side panel** previewing a captured SVG response.
+
+![Light Wirefolio side panel showing an SVG preview and its Copy body button](docs/images/side-panel.png)
+
 ## Install from GitHub Releases
 
 You’ll need desktop Chrome 116 or later.
