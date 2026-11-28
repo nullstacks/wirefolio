@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Wirefolio — Network Inspector",
+  "version": "0.4.0",
+  "description": "Record, inspect, and edit browser requests. Copy as cURL, Python, or fetch, or export a HAR.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "debugger",
+    "storage",
+    "sidePanel",
+    "tabs",
+    "alarms",
+    "contextMenus",
+    "clipboardWrite",
+    "activeTab"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "Wirefolio",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png",
+    "32": "icons/icon32.png"
+  }
+}
