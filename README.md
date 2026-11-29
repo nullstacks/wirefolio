@@ -4,7 +4,7 @@
 
 Wirefolio is a Chrome extension for debugging requests from a browser tab. Watch traffic in a side panel, open a larger two-pane window, or pause a request or response to try a change while developing an app.
 
-[Download Wirefolio v0.6.0](https://github.com/nullstacks/wirefolio/releases/tag/v0.6.0) · [User guide](docs/usage.md) · [Privacy and permissions](docs/privacy.md) · [Development](docs/development.md)
+[Website](https://wirefolio.pages.dev/) · [Download Wirefolio v0.6.0](https://github.com/nullstacks/wirefolio/releases/tag/v0.6.0) · [User guide](docs/usage.md) · [Privacy and permissions](docs/privacy.md) · [Development](docs/development.md)
 
 ## Screenshots
 
