@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn how to install Wirefolio in Chrome, record and filter network requests, inspect responses, edit held requests, and export captures as HAR.">
+  <meta name="theme-color" content="#fdfdfb">
+  <title>Wirefolio Docs | Record and Edit Chrome Requests</title>
+  <link rel="canonical" href="https://nullstacks.github.io/wirefolio/docs.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wirefolio">
+  <meta property="og:title" content="Wirefolio Docs | Record and Edit Chrome Requests">
+  <meta property="og:description" content="Learn how to install Wirefolio in Chrome, record and filter network requests, inspect responses, edit held requests, and export captures as HAR.">
+  <meta property="og:url" content="https://nullstacks.github.io/wirefolio/docs.html">
+  <meta property="og:image" content="https://nullstacks.github.io/wirefolio/art/docs-social-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Wirefolio docs with an illustrated computer and notebook.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Wirefolio Docs | Record and Edit Chrome Requests">
+  <meta name="twitter:description" content="Learn how to install Wirefolio in Chrome, record and filter network requests, inspect responses, edit held requests, and export captures as HAR.">
+  <meta name="twitter:image" content="https://nullstacks.github.io/wirefolio/art/docs-social-card.jpg">
+  <meta name="twitter:image:alt" content="Wirefolio docs with an illustrated computer and notebook.">
+  <link rel="icon" href="art/wirefolio.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="scene-effects.css">
+  <link rel="stylesheet" href="docs-hub.css">
+  <script src="scene-effects.js" defer></script>
+  <script src="motion.js" defer></script>
+  <script src="docs-index.js" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": "https://nullstacks.github.io/wirefolio/docs.html#page",
+      "url": "https://nullstacks.github.io/wirefolio/docs.html",
+      "name": "Wirefolio Docs",
+      "inLanguage": "en",
+      "isPartOf": {"@id": "https://nullstacks.github.io/wirefolio/#website"},
+      "about": {"@id": "https://nullstacks.github.io/wirefolio/#application"}
+    }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap">
+    <a class="brand" href="./"><img src="art/wirefolio.png" width="28" height="28" alt="">Wirefolio</a>
+    <nav aria-label="Main navigation"><a class="nav-item" href="./#screenshot">Screenshot</a><a class="nav-item nav-docs" href="docs.html" aria-current="page">Docs</a><a class="button nav-cta" href="#install">Install</a></nav>
+  </header>
+
+  <main class="doc-hub" id="main" tabindex="-1">
+    <header class="doc-intro wrap">
+      <h1>Docs</h1>
+      <p>Set up Wirefolio, capture traffic from a tab, and find the request that explains what happened.</p>
+      <label class="doc-search" data-doc-search hidden><span class="doc-search-icon" aria-hidden="true"></span><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+    </header>
+
+    <div class="doc-band" data-pet-scene aria-hidden="true"><div class="scene-crowd" data-pet-crowd="relay carrier spark relay spark carrier relay"></div></div>
+
+    <div class="doc-content wrap">
+      <p class="doc-search-status" data-doc-status role="status" hidden></p>
+      <section data-doc-picks aria-labelledby="quick-start">
+        <h2 id="quick-start">Start with these three.</h2>
+        <div class="doc-picks">
+          <a class="doc-pick" href="#install"><span class="doc-number" aria-hidden="true">1</span><strong>Install Wirefolio</strong><p>Load the unpacked extension in desktop Chrome.</p></a>
+          <a class="doc-pick" href="#record"><span class="doc-number" aria-hidden="true">2</span><strong>Record a tab</strong><p>Catch a page load and open a request in the inspector.</p></a>
+          <a class="doc-pick" href="#filters"><span class="doc-number" aria-hidden="true">3</span><strong>Find the right request</strong><p>Narrow a busy capture with filters and resource chips.</p></a>
+        </div>
+      </section>
+
+      <div class="doc-groups">
+        <section class="doc-group" data-doc-group aria-labelledby="start-topics">
+          <img src="art/computer-sticker.webp" width="50" height="50" alt="">
+          <h3 id="start-topics">Start here</h3>
+          <a class="doc-item" data-doc-item href="#install"><strong>Install and update</strong><p>Download the release and load it in Chrome.</p></a>
+          <a class="doc-item" data-doc-item href="#record"><strong>Record and pop out</strong><p>Capture a page load or open the wider inspector.</p></a>
+          <a class="doc-item" data-doc-item href="#troubleshoot"><strong>Troubleshoot capture</strong><p>Check the target tab, DevTools, or missing bodies.</p></a>
+        </section>
+        <section class="doc-group" data-doc-group aria-labelledby="inspect-topics">
+          <img src="art/notebook-sticker.webp" width="50" height="50" alt="">
+          <h3 id="inspect-topics">Work with requests</h3>
+          <a class="doc-item" data-doc-item href="#filters"><strong>Filter and sort</strong><p>Combine methods, status codes, hostnames, and resource types.</p></a>
+          <a class="doc-item" data-doc-item href="#inspect"><strong>Inspect and pin</strong><p>Read headers and bodies, preview content, and keep useful requests.</p></a>
+          <a class="doc-item" data-doc-item href="#changes"><strong>Test a change</strong><p>Pause a request or response in a development environment you control.</p></a>
+        </section>
+        <section class="doc-group" data-doc-group aria-labelledby="share-topics">
+          <img src="art/wirefolio.png" width="46" height="46" alt="">
+          <h3 id="share-topics">Share and review</h3>
+          <a class="doc-item" data-doc-item href="#export"><strong>Copy and export</strong><p>Copy request code or save capture metadata as HAR.</p></a>
+          <a class="doc-item" data-doc-item href="#privacy"><strong>Privacy and permissions</strong><p>See where data stays and why Chrome asks for access.</p></a>
+          <a class="doc-item" data-doc-item href="#shortcuts"><strong>Keyboard shortcuts</strong><p>Filter, move through rows, and toggle recording from the keyboard.</p></a>
+        </section>
+      </div>
+
+      <section class="doc-guides" aria-labelledby="guide-title">
+        <h2 id="guide-title">Guides</h2>
+        <article class="doc-article" id="install">
+          <h3>Install and update</h3>
+          <p>Wirefolio requires desktop Chrome 116 or later.</p>
+          <ol><li>Download the <a href="https://github.com/nullstacks/wirefolio/releases/download/v0.6.0/wirefolio-v0.6.0-chrome.zip">v0.6.0 ZIP</a> and extract it to a folder you’ll keep.</li><li>In Chrome, open <code>chrome://extensions</code> and enable Developer mode.</li><li>Choose <b>Load unpacked</b> and select the folder containing <code>manifest.json</code>.</li><li>Open a page and launch Wirefolio from the toolbar or Extensions menu.</li></ol>
+          <p>To update, extract the release into the same folder and reload Wirefolio from its extension card.</p>
+        </article>
+        <article class="doc-article" id="record">
+          <h3>Record and pop out</h3>
+          <p>Open Wirefolio and confirm the displayed hostname. Choose <b>Record</b> to begin, or <b>Record and reload</b> to include the initial page load. Select a row to inspect it.</p>
+          <p>Use <b>Pop out</b> to open a resizable two-pane view. Turn on <b>Preserve log</b> to retain rows when the tab navigates.</p>
+          <p><a href="./#screenshot">See the inspector screenshot</a></p>
+        </article>
+        <article class="doc-article" id="filters">
+          <h3>Filter and sort</h3>
+          <p>Search for part of a URL or use fields such as <code>method:post</code>, <code>status:404</code>, and <code>domain:localhost</code>. Combine terms to narrow results or prefix a term with a minus sign to exclude it.</p>
+          <p>Use resource chips to group traffic. Click a column heading to sort. Open <b>Saved filters</b> to reuse a search and chip selection.</p>
+        </article>
+        <article class="doc-article" id="inspect">
+          <h3>Inspect and pin</h3>
+          <p>Use Headers to examine the request and response headers, Payload to read the sent body, Response for the returned body, and Timing for available network phases. Preview can display supported content that Wirefolio captured.</p>
+          <p>Open a row’s context menu to pin it. Pinned entries remain in your Chrome profile after you clear the live log.</p>
+        </article>
+        <article class="doc-article" id="changes">
+          <h3>Test a change</h3>
+          <p>On an app or test environment you control, choose <b>Requests</b> to hold traffic before Chrome sends it. Open a held row and select <b>Edit &amp; forward</b>. Change the method, URL, headers, or body, then choose <b>Forward edited</b>.</p>
+          <p>Use <b>Responses</b> to edit the status, headers, or body before the page receives the response. Keep the match narrow so unrelated requests continue normally.</p>
+          <p>Enabled rules can still act while manual interception is off. Disable the relevant rules when returning to observation.</p>
+        </article>
+        <article class="doc-article" id="export">
+          <h3>Copy and export</h3>
+          <p>Copy a request as cURL, Python, or browser <code>fetch()</code>. Settings lets you choose the shell or Python library.</p>
+          <p>Use <b>Export HAR → Metadata only</b> to share origins, methods, statuses, sizes, and timings. Full HAR can include captured URLs, headers, and available bodies. Review exports and copied code before sharing.</p>
+        </article>
+        <article class="doc-article" id="privacy">
+          <h3>Privacy and permissions</h3>
+          <p>Wirefolio has no analytics or hosted backend. It starts capture when you explicitly record a tab. Pins and rules are saved in local extension storage and may contain sensitive data.</p>
+          <p>Chrome’s debugger permission is used to observe traffic and retrieve available bodies. Preview displays captured media locally. <a href="https://github.com/nullstacks/wirefolio/blob/main/docs/privacy.md">Read the upstream permission breakdown</a>.</p>
+        </article>
+        <article class="doc-article" id="shortcuts">
+          <h3>Keyboard shortcuts</h3>
+          <p>In the extension, press <kbd>r</kbd> to start or stop capture, <kbd>/</kbd> to focus the request filter, and <kbd>j</kbd> or <kbd>k</kbd> to move through requests. Press <kbd>?</kbd> for the full shortcut list.</p>
+        </article>
+        <article class="doc-article" id="troubleshoot">
+          <h3>Troubleshoot capture</h3>
+          <ul><li>If capture stops when DevTools opens, close it for that tab and resume recording.</li><li>If the list is empty, confirm the hostname, clear filters, and try <b>Record and reload</b>. Some Chrome pages restrict debugger attachment.</li><li>If a response is unavailable, try a new capture. Chrome can discard bodies, and some media formats or partial responses cannot be previewed.</li></ul>
+          <p><a href="https://github.com/nullstacks/wirefolio/blob/main/docs/usage.md#troubleshooting">More troubleshooting on GitHub</a></p>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer wrap doc-footer">
+    <a class="brand" href="./"><img src="art/wirefolio.png" width="25" height="25" alt="">Wirefolio</a>
+    <nav aria-label="Footer navigation"><a href="./#screenshot">Screenshot</a><a href="#privacy">Privacy</a><a href="https://github.com/nullstacks/wirefolio/blob/main/docs/usage.md">Upstream user guide</a><a href="https://github.com/nullstacks/wirefolio/issues">Issues</a></nav>
+  </footer>
+</body>
+</html>

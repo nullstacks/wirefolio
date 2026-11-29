@@ -1,0 +1,26 @@
+[data-pet-scene] { position: relative; isolation: isolate; overflow: clip; }
+.scene-crowd { position: absolute; inset: auto 0 5%; height: 31%; pointer-events: none; }
+.scene-floater { position: absolute; width: var(--size); left: var(--x); top: var(--y); transform: translate(-50%,-50%); animation: scene-bob var(--period) ease-in-out var(--offset) infinite paused; }
+.scene-floater canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.scene-floater::after { content: ""; display: block; height: 2px; margin: -5px -3px 0; background: var(--wake, #fff6d5a8); border-radius: 2px; }
+[data-scene-visible] .scene-floater { animation-play-state: running; }
+@keyframes scene-bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+.scene-trail { position: absolute; width: clamp(135px, 17vw, 248px); height: 56px; pointer-events: none; opacity: 0; transition: opacity 150ms; }
+.scene-actions { position: relative; z-index: 1; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; width: fit-content; max-width: 100%; margin-inline: auto; }
+.scene-actions .scene-trail { right: calc(100% + 4px); top: 30%; }
+.scene-trail.trail-visible { opacity: .93; }
+.inline-art-word { white-space: nowrap; }
+.inline-pets { display: inline-flex; align-items: end; gap: .025em; vertical-align: -.08em; }
+.inline-pets canvas { width: .54em; height: .54em; }
+.inline-art { width: 1.03em; height: 1.03em; display: inline-block; vertical-align: -.22em; object-fit: contain; transform: rotate(-7deg); image-rendering: auto; }
+.inline-art.notebook { transform: rotate(6deg); }
+@media (hover:hover) and (pointer:fine) { .inline-art { cursor: grab; } .inline-art:active { cursor: grabbing; } }
+@media (max-width: 680px) {
+  .scene-trail { display: none; }
+  .scene-floater:nth-child(even) { display: none; }
+  .scene-floater { width: clamp(23px, 7vw, var(--size)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-floater { animation: none; }
+  .scene-trail { display: none; }
+}

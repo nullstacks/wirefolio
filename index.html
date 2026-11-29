@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Wirefolio is a Chrome network inspector that records browser traffic, pauses requests before sending, and lets you edit and forward them for debugging.">
+  <meta name="theme-color" content="#fdfdfb">
+  <title>Wirefolio | Chrome Network Request Inspector</title>
+  <link rel="canonical" href="https://nullstacks.github.io/wirefolio/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wirefolio">
+  <meta property="og:title" content="Wirefolio | Chrome Network Request Inspector">
+  <meta property="og:description" content="Wirefolio is a Chrome network inspector that records browser traffic, pauses requests before sending, and lets you edit and forward them for debugging.">
+  <meta property="og:url" content="https://nullstacks.github.io/wirefolio/">
+  <meta property="og:image" content="https://nullstacks.github.io/wirefolio/art/social-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Wirefolio with an illustrated Pause, Edit, Forward request flow.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Wirefolio | Chrome Network Request Inspector">
+  <meta name="twitter:description" content="Wirefolio is a Chrome network inspector that records browser traffic, pauses requests before sending, and lets you edit and forward them for debugging.">
+  <meta name="twitter:image" content="https://nullstacks.github.io/wirefolio/art/social-card.jpg">
+  <meta name="twitter:image:alt" content="Wirefolio with an illustrated Pause, Edit, Forward request flow.">
+  <link rel="icon" href="art/wirefolio.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="request-flow.css">
+  <link rel="stylesheet" href="scene-effects.css">
+  <script src="scene-effects.js" defer></script>
+  <script src="motion.js" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://nullstacks.github.io/wirefolio/#website",
+          "url": "https://nullstacks.github.io/wirefolio/",
+          "name": "Wirefolio",
+          "inLanguage": "en",
+          "about": {"@id": "https://nullstacks.github.io/wirefolio/#application"}
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://nullstacks.github.io/wirefolio/#application",
+          "name": "Wirefolio",
+          "url": "https://nullstacks.github.io/wirefolio/",
+          "description": "Chrome extension for recording, inspecting, and editing browser requests.",
+          "applicationCategory": "DeveloperApplication",
+          "softwareRequirements": "Desktop Chrome 116 or later",
+          "softwareVersion": "0.6.0",
+          "installUrl": "https://github.com/nullstacks/wirefolio/releases/latest",
+          "sameAs": "https://github.com/nullstacks/wirefolio"
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar wrap" id="top">
+    <a class="brand" href="#top"><img src="art/wirefolio.png" width="28" height="28" alt="">Wirefolio</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-item" href="#screenshot">Screenshot</a>
+      <a class="nav-item" href="#features">Features</a>
+      <a class="nav-item nav-docs" href="docs.html">Docs</a>
+      <a class="button nav-cta" href="#install">Install</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <a class="availability" href="#install" data-rise><span class="chrome-mark" aria-hidden="true"></span>For desktop Chrome <span class="availability-divider"></span><span>116+</span></a>
+      <h1 id="hero-title" aria-labelledby="hero-sentence" data-rise><span id="hero-sentence">Edit requests in <span class="headline-end">flight.</span></span><canvas class="headline-pet" data-pet="relay" data-tap-pet width="24" height="24" aria-hidden="true"></canvas></h1>
+      <p data-rise>Pause a Chrome request before it’s sent, change its method, URL, headers, or body, then forward your edited request.</p>
+      <div class="actions" data-rise>
+        <a class="button primary" href="https://github.com/nullstacks/wirefolio/releases/download/v0.6.0/wirefolio-v0.6.0-chrome.zip"><span class="chrome-mark" aria-hidden="true"></span> Download for Chrome</a>
+        <a class="button secondary" href="https://github.com/nullstacks/wirefolio"><span class="star-mark" aria-hidden="true">☆</span> Star on GitHub</a>
+      </div>
+      <p class="hero-note" data-rise>v0.6.0 · <a href="https://github.com/nullstacks/wirefolio">View on GitHub</a></p>
+    </section>
+
+    <section class="screenshot-stage wide" id="screenshot" tabindex="-1" aria-labelledby="screenshot-title">
+      <div class="stage-pets">
+        <canvas data-pet="spark" data-tap-pet width="24" height="24" aria-hidden="true"></canvas>
+        <canvas data-pet="relay" data-tap-pet width="24" height="24" aria-hidden="true"></canvas>
+        <canvas data-pet="carrier" data-tap-pet width="24" height="24" aria-hidden="true"></canvas>
+      </div>
+      <figure class="screenshot-frame">
+        <div class="window-title">
+          <span class="traffic-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <h2 id="screenshot-title">Wirefolio inspector</h2>
+        </div>
+        <img class="inspector-screenshot" src="art/inspector-screenshot.png" width="1900" height="991" fetchpriority="high" alt="Wirefolio’s Chrome network inspector with a held request and controls to forward, edit, or block it.">
+        <figcaption class="screenshot-caption">
+          <span>Example request held before sending, ready to edit and forward</span>
+          <a href="art/inspector-screenshot.png" target="_blank" rel="noopener">View full size<span class="sr-only"> (opens in a new tab)</span></a>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="statement wrap" aria-labelledby="statement-title" data-rise>
+      <h2 id="statement-title">Follow a <span class="inline-art-word">request <span class="inline-pets" aria-hidden="true"><canvas data-pet="relay" width="16" height="16"></canvas><canvas data-pet="spark" width="16" height="16"></canvas><canvas data-pet="carrier" width="16" height="16"></canvas></span></span> from the <span class="inline-art-word">browser <img class="inline-art" data-art-sticker src="art/computer-sticker.webp" width="96" height="96" alt="" draggable="false"></span> to the <span class="inline-art-word">response <img class="inline-art notebook" data-art-sticker src="art/notebook-sticker.webp" width="96" height="96" alt="" draggable="false">.</span></h2>
+      <p>Open the headers, inspect the body, and pin the requests you’ll need again.</p>
+    </section>
+
+    <section class="features wrap" id="features" aria-labelledby="features-title">
+      <div class="poster">
+        <div class="poster-card" data-rise>
+          <h2 id="features-title">Change the request before it leaves Chrome.</h2>
+          <section class="request-flow" aria-labelledby="request-flow-title">
+            <header class="request-flow-heading">
+              <h3 id="request-flow-title">Edit &amp; forward</h3>
+              <a href="docs.html#changes">Interception guide <span aria-hidden="true">↗</span></a>
+            </header>
+            <ol class="request-stations" role="list">
+              <li class="request-station station-pause">
+                <span class="station-icon"><img src="art/features/pause.png" width="16" height="16" alt=""></span>
+                <div class="station-example"><code><b>GET</b> /api/preview</code><span class="station-status">Held before sending</span></div>
+                <div class="station-copy"><h4>Pause</h4><p>Hold a request from the app you’re developing.</p></div>
+              </li>
+              <li class="request-station station-edit">
+                <span class="station-icon"><img src="art/features/edit.png" width="16" height="16" alt=""></span>
+                <div class="station-example">
+                  <span class="sr-only">Change the theme parameter from light to dark.</span>
+                  <code aria-hidden="true"><span class="diff-before">−</span> theme=light</code>
+                  <code aria-hidden="true"><span class="diff-after">+</span> theme=dark</code>
+                </div>
+                <div class="station-copy"><h4>Edit</h4><p>Change the method, URL, headers, or body.</p></div>
+              </li>
+              <li class="request-station station-forward">
+                <span class="station-icon"><img src="art/features/forward.png" width="16" height="16" alt=""></span>
+                <div class="station-example"><code><b>200</b> OK</code><span class="station-status">Response received</span></div>
+                <div class="station-copy"><h4>Forward</h4><p>Send the edited request and inspect the response.</p></div>
+              </li>
+            </ol>
+          </section>
+          <ul class="feature-grid">
+            <li><img class="tile-icon lilac" src="art/features/filter.png" width="16" height="16" alt=""><div><h3>Find it again</h3><p>Filter by status, method, or domain. Save the filters you reach for most.</p></div></li>
+            <li><img class="tile-icon mint" src="art/features/response.png" width="16" height="16" alt=""><div><h3>Read the response</h3><p>See formatted JSON, or preview captured images, HTML, audio, and video.</p></div></li>
+            <li><img class="tile-icon peach" src="art/features/rewrite.png" width="16" height="16" alt=""><div><h3>Edit the response, too</h3><p>Try a different status, header, or body before your app receives the response.</p></div></li>
+            <li><img class="tile-icon sky" src="art/features/pin.png" width="16" height="16" alt=""><div><h3>Keep the useful ones</h3><p>Pin a request in your Chrome profile or copy it as cURL, Python, or fetch.</p></div></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="install wrap" id="install" aria-labelledby="install-title">
+      <div class="section-heading" data-rise>
+        <h2 id="install-title">Set up Wirefolio in Chrome.</h2>
+        <p>Install the unpacked extension from GitHub Releases.</p>
+      </div>
+      <ol class="step-grid">
+        <li data-rise><span class="step-number">1</span><h3>Download and extract</h3><p>Download the ZIP and extract it into a folder you’ll keep.</p><a class="step-action" href="https://github.com/nullstacks/wirefolio/releases/tag/v0.6.0">Open the release</a></li>
+        <li data-rise><span class="step-number">2</span><h3>Load the extension</h3><p>In <code>chrome://extensions</code>, turn on Developer mode. Choose <b>Load unpacked</b> and select the folder with <code>manifest.json</code>.</p></li>
+        <li data-rise><span class="step-number">3</span><h3>Record a tab</h3><p>Open a page, select Wirefolio from Chrome’s toolbar or Extensions menu, and click <b>Record</b>.</p></li>
+      </ol>
+    </section>
+
+    <section class="faq wrap" aria-labelledby="faq-title">
+      <div data-rise><h2 id="faq-title">Good to know.</h2><p>Read the <a href="docs.html">docs</a> for filters, previews, and troubleshooting.</p></div>
+      <div class="questions" data-rise>
+        <details name="wirefolio-faq"><summary>What can I record?<span class="faq-mark" aria-hidden="true"></span></summary><p>Recording starts when you choose Record and captures requests from the displayed tab. Try reloading the page after you start.</p></details>
+        <details name="wirefolio-faq"><summary>Where does my data go?<span class="faq-mark" aria-hidden="true"></span></summary><p>Wirefolio has no analytics or hosted backend. Pins stay in your Chrome profile and can contain sensitive headers or bodies. Review captures before sharing them. <a href="docs.html#privacy">Privacy and permissions</a></p></details>
+        <details name="wirefolio-faq"><summary>Can I share a capture?<span class="faq-mark" aria-hidden="true"></span></summary><p>In Settings, choose Export HAR and select Metadata only to export origins, methods, statuses, sizes, and timings.</p></details>
+        <details name="wirefolio-faq"><summary>How do I update?<span class="faq-mark" aria-hidden="true"></span></summary><p>Extract the new release into the same extension folder, then click Reload on the Wirefolio card in <code>chrome://extensions</code>.</p></details>
+      </div>
+    </section>
+
+    <section class="closing" data-pet-scene aria-labelledby="close-title">
+      <canvas class="scene-trail cursor-trail" data-cta-trail aria-hidden="true"></canvas>
+      <div class="closing-copy" data-rise>
+        <h2 id="close-title">Ready to follow a request?</h2>
+        <p>Start with a single tab and see what comes back.</p>
+        <div class="scene-actions"><a class="button close-primary" data-trail-target href="https://github.com/nullstacks/wirefolio/releases/download/v0.6.0/wirefolio-v0.6.0-chrome.zip"><span class="chrome-mark" aria-hidden="true"></span> Download for Chrome</a><a class="button close-secondary" href="docs.html">Read the docs</a></div>
+      </div>
+      <div class="scene-crowd" data-pet-crowd="carrier spark relay carrier relay spark carrier spark relay spark carrier relay" data-tap-crowd></div>
+    </section>
+  </main>
+
+  <footer class="footer wrap">
+    <a class="brand" href="#top"><img src="art/wirefolio.png" width="25" height="25" alt="">Wirefolio</a>
+    <nav aria-label="Footer navigation"><a href="docs.html">Docs</a><a href="docs.html#privacy">Privacy</a><a href="https://github.com/nullstacks/wirefolio/issues">Issues</a><a href="https://github.com/nullstacks/wirefolio">GitHub</a></nav>
+  </footer>
+</body>
+</html>
